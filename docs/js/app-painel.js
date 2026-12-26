@@ -1,6 +1,7 @@
 import { api, auth, configurado } from './firebase-init.js';
 import { iniciarAuth } from './auth-ui.js';
 import { montarWizard } from './wizard.js';
+import { baixarPdf, baixarImagemDigital } from './pdf.js';
 import { $, esc, br, quando, idade, pill, ST, situacao, SIT, frente, verso, digital, aviso, erroAmigavel, dataUrlParaBlob } from './comum.js';
 
 const NOMES = { atendente: 'Atendente', analista: 'Analista técnico', dirigente: 'Dirigente', encarregado: 'Encarregado de dados', pendente: 'Aguardando liberação', inativo: 'Inativo', familia: 'Família' };
@@ -51,7 +52,7 @@ function acoes(p) {
   if ((r === 'analista' || dir) && s === 'analise') return motivo('Parecer técnico') + `<div class="row">${T('apto', 'Laudo apto', 'pri')}${T('inapto', 'Laudo não apto', 'danger')}</div>`;
   if (dir && s === 'aprovacao') return `<p>Ao aprovar, o sistema gera o número da carteira, a validade de 5 anos e o código de verificação do QR.</p><div class="row">${T('emitir', 'Aprovar e emitir carteira', 'gold')}</div>`;
   if (dir && s === 'emitida') return motivo('Motivo, se for cancelar') + `<div class="row">${T('ver', 'Ver carteira', 'pri')}${T('renovar', 'Renovar ou 2ª via (mesmo número)')}${T('cancelar', 'Cancelar carteira', 'danger')}</div>`;
-  if (s === 'emitida') return `<div class="row">${T('ver', 'Ver carteira', 'pri')}</div>`;
+  if (s === 'emitida' || (s === 'cancelada' && p.carteira)) return `<div class="row">${T('ver', s === 'cancelada' ? 'Ver carteira cancelada' : 'Ver carteira', 'pri')}</div>`;
   if (s === 'pendencia') return '<p class="note">Aguardando a família corrigir.</p>';
   const quem = { triagem: 'o atendente', analise: 'o analista técnico', aprovacao: 'o dirigente' }[s];
   return `<p class="note">Nenhuma ação para o seu perfil nesta etapa.${quem ? ' Quem age agora é ' + quem + '.' : ''}</p>`;
@@ -128,8 +129,15 @@ function renderCarteira() {
   $('side').innerHTML = `<h2>${esc(p.pessoa.nome)}</h2><span class="pill ${SIT[s][1]}">${SIT[s][0]}</span>
  <dl class="kv"><dt>Número</dt><dd>${esc(p.carteira.numero)}</dd><dt>Emissão</dt><dd>${esc(br(p.carteira.emissao))}</dd><dt>Validade</dt><dd>${esc(br(p.carteira.validade))}</dd><dt>Protocolo</dt><dd>${esc(p.protocolo)}</dd></dl>
  <label class="f">Nome do dirigente no verso<input id="dirnome" value="${esc(dirigente)}" maxlength="120" placeholder="Nome e cargo"></label>
- <div class="row" style="margin-top:16px"><button class="btn pri" type="button" id="imp">Imprimir ou salvar PDF</button><a class="btn" href="#pedidos">Voltar aos pedidos</a></div>
- <p class="note">Na impressão, escolha tamanho real (100%). A carteira sai com 85,6 x 54 mm, para recortar e plastificar.</p>`;
+ <div class="acoes-cart"><button class="btn pri" type="button" id="pdf">Baixar PDF para imprimir</button><button class="btn" type="button" id="png">Baixar carteira digital</button><button class="btn" type="button" id="imp">Imprimir</button><a class="btn" href="#pedidos">Voltar aos pedidos</a></div>
+ <p class="note">O PDF traz frente e verso em tamanho real (85,6 x 54 mm) numa folha A4. Imprima em 100%, recorte, cole e plastifique. A carteira digital é uma imagem para a família guardar no celular.</p>${s === 'cancelada' ? '<div class="msg bad" style="margin-top:12px">Esta carteira está cancelada. O PDF sai marcado como CANCELADA.</div>' : ''}`;
+}
+
+async function baixarArquivo(b) {
+  const txt = b.textContent; b.disabled = true; b.textContent = 'Gerando...';
+  try { if (b.id === 'pdf') await baixarPdf(cartao, dirigente); else await baixarImagemDigital(cartao); }
+  catch (e) { aviso('Não foi possível gerar o arquivo: ' + erroAmigavel(e)); }
+  finally { b.disabled = false; b.textContent = txt; }
 }
 
 function novoBalcao() {
@@ -164,6 +172,7 @@ document.addEventListener('click', e => {
   const q = e.target.closest('[data-arq]'); if (q) { abrirArquivo(q.dataset.arq); return; }
   if (e.target.id === 'recarregar') { carregar(); return; }
   if (e.target.id === 'imp') { window.print(); return; }
+  if (e.target.id === 'pdf' || e.target.id === 'png') { baixarArquivo(e.target); return; }
   if (e.target.id === 'm-print') { modo = 'print'; renderCarteira(); return; }
   if (e.target.id === 'm-dig') { modo = 'dig'; renderCarteira(); return; }
   if (e.target.id === 'e-rec') { entrar(auth.currentUser); return; }

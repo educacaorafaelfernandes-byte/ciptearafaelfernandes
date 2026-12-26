@@ -41,3 +41,7 @@ Com os emuladores do Firebase rodando (Auth na porta 9099, Firestore na 8080):
 
 - `node test/regras.test.mjs`: 48 verificações das regras de segurança.
 - `sh test/e2e.sh`: 49 verificações das telas, do pedido da família até a verificação pública.
+
+## Carteira em PDF
+
+Com a carteira emitida, o painel (Ver carteira) e a área da família (Meus pedidos > Ver a carteira) oferecem "Baixar PDF para imprimir", com frente e verso em tamanho real numa folha A4, e "Baixar carteira digital", uma imagem para o celular. Carteiras canceladas saem marcadas como CANCELADA. Bibliotecas: html2canvas 1.4.1 e jsPDF 2.5.2 (licença MIT), em `docs/js/vendor`.

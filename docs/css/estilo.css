@@ -255,3 +255,7 @@ footer.ft .wrap{display:flex;gap:16px;align-items:center;justify-content:space-b
 .docview img{display:block;max-width:100%;max-height:520px;margin:0 auto}
 @media print{.toast,.user{display:none!important}}
 .qr{text-decoration:none;display:block}
+
+.card .carimbo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-18deg);z-index:5;border:1.2cqw solid #c81e1e;color:#c81e1e;font:800 11cqw/1 "Plus Jakarta Sans",Inter,sans-serif;padding:1.5cqw 4cqw;border-radius:2cqw;background:rgba(255,255,255,.75);letter-spacing:.5cqw;pointer-events:none}
+.acoes-cart{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+@media print{body.so-um .box:not(.imprimir-este){display:none!important}body.so-um .imprimir-este .minha>img,body.so-um .imprimir-este .phone{display:none!important}}

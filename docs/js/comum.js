@@ -32,7 +32,7 @@ export const DIRIGENTE_PADRAO = 'Dirigente da Secretaria Municipal de Saúde';
 
 export function frente(p) {
   const c = p.carteira, pe = p.pessoa;
-  return `<div class="cw"><div class="card" aria-label="Frente da carteira">
+  return `<div class="cw"><div class="card" aria-label="Frente da carteira">${situacao(p) === 'cancelada' ? '<div class="carimbo">CANCELADA</div>' : ''}
  <div class="hd">${brasao()}<div class="org"><b>Prefeitura Municipal de Rafael Fernandes · RN</b><span>Secretaria Municipal de Saúde · SUS</span></div><div class="tt"><b>CIPTEA</b><span>Pessoa com TEA</span></div></div><div class="st"></div>
  <div class="bd"><div class="ph"><img alt="Foto" src="${esc(p.foto)}"></div>
   <div><div class="fl nm"><small>Nome</small><b>${esc(pe.nome)}</b></div>
@@ -45,7 +45,7 @@ export function frente(p) {
 export function verso(p, dirigente) {
   const c = p.carteira, pe = p.pessoa, r = p.resp;
   const F = (l, v, k) => `<div class="fl ${k || ''}"><small>${l}</small><b>${esc(v || 'Não informado')}</b></div>`;
-  return `<div class="cw"><div class="card back" aria-label="Verso da carteira">
+  return `<div class="cw"><div class="card back" aria-label="Verso da carteira">${situacao(p) === 'cancelada' ? '<div class="carimbo">CANCELADA</div>' : ''}
  <div class="hd2"><span>Dados de identificação</span><b>${esc(c.numero)}</b></div>
  <div class="gr">${F('Filiação', [pe.mae, pe.pai].filter(Boolean).join(' e '), 's2')}${F('Tipo sanguíneo', pe.sangue)}
  ${F('Nascimento', br(pe.nasc) + (pe.local ? ', ' + pe.local : ''))}${F('RG ou certidão', pe.rg)}${F('CPF', pe.cpf)}

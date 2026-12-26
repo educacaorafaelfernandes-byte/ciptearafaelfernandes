@@ -1,7 +1,8 @@
 import { api, configurado } from './firebase-init.js';
 import { iniciarAuth } from './auth-ui.js';
 import { montarWizard } from './wizard.js';
-import { $, esc, br, quando, pill, frente, verso, digital, erroAmigavel } from './comum.js';
+import { baixarPdf, baixarImagemDigital } from './pdf.js';
+import { $, esc, br, quando, pill, frente, verso, digital, erroAmigavel, aviso } from './comum.js';
 
 const VIEWS = ['pedir', 'meus'];
 let logado = false, cache = [];
@@ -52,10 +53,24 @@ document.addEventListener('click', e => {
   if (v) {
     const p = cache.find(x => x.id === v.dataset.ver), alvo = $('cart-' + p.id);
     if (alvo.innerHTML) { alvo.innerHTML = ''; return; }
-    alvo.innerHTML = `<div class="stage" style="margin-top:16px"><div class="faces">${frente(p)}${verso(p)}</div><div>${digital(p)}</div></div><div class="row no-print" style="margin-top:14px"><button class="btn" type="button" data-imprimir="${p.id}">Imprimir</button><span class="note">Para guardar no celular, salve esta página ou tire um print da carteira digital.</span></div>`;
+    alvo.innerHTML = `<div class="stage" style="margin-top:16px"><div class="faces">${frente(p)}${verso(p)}</div><div>${digital(p)}</div></div><div class="row no-print" style="margin-top:14px"><button class="btn pri" type="button" data-pdf="${p.id}">Baixar PDF para imprimir</button><button class="btn" type="button" data-png="${p.id}">Baixar carteira digital</button><button class="btn" type="button" data-imprimir="${p.id}">Imprimir</button></div><p class="note no-print">O PDF traz frente e verso em tamanho real numa folha A4: imprima em 100%, recorte, cole e plastifique. A carteira digital é uma imagem para guardar no celular e mostrar quando pedirem.</p>`;
+    return;
+  }
+  const bx = e.target.closest('[data-pdf],[data-png]');
+  if (bx) {
+    const id = bx.dataset.pdf || bx.dataset.png, p = cache.find(x => x.id === id), txt = bx.textContent;
+    bx.disabled = true; bx.textContent = 'Gerando...';
+    (bx.dataset.pdf ? baixarPdf(p) : baixarImagemDigital(p))
+      .catch(er => { aviso('Não foi possível gerar o arquivo. ' + erroAmigavel(er)); })
+      .finally(() => { bx.disabled = false; bx.textContent = txt; });
+    return;
   }
   const im = e.target.closest('[data-imprimir]');
-  if (im) { document.body.dataset.imprimir = im.dataset.imprimir; window.print(); }
+  if (im) {
+    document.querySelectorAll('.imprimir-este').forEach(x => x.classList.remove('imprimir-este'));
+    const box = $('cart-' + im.dataset.imprimir).closest('.box'); if (box) box.classList.add('imprimir-este');
+    document.body.classList.add('so-um'); window.print(); document.body.classList.remove('so-um');
+  }
 });
 
 addEventListener('hashchange', view);
