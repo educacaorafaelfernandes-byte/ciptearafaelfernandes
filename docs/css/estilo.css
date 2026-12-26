@@ -122,7 +122,8 @@ textarea{resize:vertical}
 .pass .pb{padding:12px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;flex:1}
 .pass .pb .ph{width:92px;border-radius:14px;border-width:2px}
 .pass .pb h3{font-size:17px;color:#0d3b78}
-.pass .pb .qr svg{width:116px;height:116px}
+.pass .pb .qr{width:auto;align-self:center}
+.pass .pb .qr svg{width:116px;height:116px;margin:0 auto}
 .pass .pb .qr small{font-size:11px}
 .pass .pb .num{font-size:12px;color:#5a6782}
 .pass .pf{display:flex;justify-content:center;align-items:center;gap:10px;padding:8px;border-top:1px solid #e1e7f1}
