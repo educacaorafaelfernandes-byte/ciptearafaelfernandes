@@ -28,9 +28,10 @@ async function imagensProntas(el) {
   await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })));
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
 }
+// JPEG em ~380 dpi: nítido na impressão e com o PDF abaixo de 1 MB.
 async function capturar(h2c, el) {
-  const c = await h2c(el, { scale: 3, backgroundColor: null, useCORS: true, logging: false });
-  return c.toDataURL('image/png');
+  const c = await h2c(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+  return c.toDataURL('image/jpeg', 0.9);
 }
 
 export async function gerarPdf(p, dirigente) {
@@ -42,7 +43,7 @@ export async function gerarPdf(p, dirigente) {
     await imagensProntas(d);
     const [f, v] = d.querySelectorAll('.card');
     const imgF = await capturar(h2c, f), imgV = await capturar(h2c, v);
-    const pdf = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const pdf = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
     const W = 85.6, H = 54, x = (210 - W) / 2, y1 = 42, y2 = y1 + H + 16;
     pdf.setFont('helvetica', 'bold'); pdf.setFontSize(14); pdf.setTextColor(17, 72, 143);
     pdf.text('CIPTEA · Secretaria Municipal de Saúde de Rafael Fernandes/RN', 105, 18, { align: 'center' });
@@ -54,8 +55,8 @@ export async function gerarPdf(p, dirigente) {
       pdf.rect(x - 0.5, yy - 0.5, W + 1, H + 1);
       pdf.setLineDashPattern([], 0);
     };
-    pdf.addImage(imgF, 'PNG', x, y1, W, H); corte(y1);
-    pdf.addImage(imgV, 'PNG', x, y2, W, H); corte(y2);
+    pdf.addImage(imgF, 'JPEG', x, y1, W, H); corte(y1);
+    pdf.addImage(imgV, 'JPEG', x, y2, W, H); corte(y2);
     pdf.setFontSize(8); pdf.setTextColor(110);
     pdf.text('Frente', x, y1 - 2); pdf.text('Verso', x, y2 - 2);
     if (situacao(p) === 'cancelada') {
@@ -83,7 +84,7 @@ export async function gerarImagemDigital(p) {
     ph.style.display = 'block';
     await imagensProntas(d);
     const alvo = d.querySelector('.pass') || ph;
-    const c = await h2c(alvo, { scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    const c = await h2c(alvo, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
     return c.toDataURL('image/png');
   } finally { d.remove(); }
 }
