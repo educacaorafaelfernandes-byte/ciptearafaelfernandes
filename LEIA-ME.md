@@ -31,7 +31,7 @@ Sistema da Secretaria Municipal de Saúde de Rafael Fernandes/RN para pedir, ana
 - O laudo só abre para o analista, o dirigente e quem enviou. A abertura pelo servidor fica registrada.
 - O número da carteira sai de um contador anual, sem repetição. A renovação mantém o número e troca o código do QR, que passa a mostrar a carteira antiga como substituída.
 - A verificação pública lê um código por vez e não permite listar carteiras.
-- Só contas com e-mail confirmado fazem pedidos ou acessam o painel.
+- Só contas com e-mail confirmado fazem pedidos ou acessam o painel. O e-mail de confirmação vem de um endereço noreply do Firebase e pode cair no Spam: oriente servidores e famílias a procurar lá e marcar como "Não é spam".
 
 Limites conhecidos: o plano gratuito não oferece verificação em duas etapas; o registro de leitura do laudo é feito pelo próprio painel (as regras do Firestore não registram leituras).
 
