@@ -10,7 +10,7 @@ Sistema da Secretaria Municipal de Saúde de Rafael Fernandes/RN para pedir, ana
 
 ## Hospedagem gratuita
 
-- Telas: GitHub Pages (pasta `docs`).
+- Telas: Firebase Hosting no endereço https://ciptearafaelfernandes.web.app (pasta `docs`). O endereço antigo no GitHub Pages leva automaticamente para o novo. Para publicar uma mudança: no Cloud Shell da conta do projeto, `git pull` e `firebase deploy --only hosting --project ciptea-rafael-fernandes`.
 - Login e banco de dados: Firebase no plano Spark (gratuito, sem cartão). Foto e documentos ficam no próprio Firestore, em partes, porque o Cloud Storage exige o plano Blaze.
 
 ## Instalação

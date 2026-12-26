@@ -17,8 +17,11 @@ export const pill = st => `<span class="pill ${(ST[st] || ['', ''])[1]}">${esc((
 export const situacao = p => !p.carteira ? null : p.status === 'cancelada' ? 'cancelada' : p.carteira.validade < hoje() ? 'vencida' : 'valida';
 export const SIT = { valida: ['Válida', 'ok'], vencida: ['Vencida', 'warn'], cancelada: ['Cancelada', 'bad'] };
 
+// Endereço oficial: o QR sempre aponta para ele, mesmo que a carteira seja aberta no endereço antigo.
+export const ENDERECO_OFICIAL = 'https://ciptearafaelfernandes.web.app/';
 export function urlVerificar(token) {
-  const base = new URL('verificar.html', location.href);
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const base = new URL('verificar.html', local ? location.href : ENDERECO_OFICIAL);
   base.search = '';
   base.searchParams.set('c', token);
   return base.toString();
