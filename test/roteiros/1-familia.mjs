@@ -1,0 +1,35 @@
+import { esperar, ferramentas, entrarOuCriar, placar, sleep } from './h.mjs';
+export default async ({ w, $, erros }) => {
+  const { val, clicar, arquivo } = ferramentas(w); const { chk, lista } = placar();
+  await entrarOuCriar({ w, $ }, 'Juliana Freitas Costa', 'juliana@exemplo.com', true);
+  chk(await esperar(() => !$('v-pedir').classList.contains('hidden') && $('wizard').querySelector('.stepper li')), 'família entra e vê o pedido em etapas');
+  const nx = () => clicar($('wizard').querySelector('[data-w="next"]'));
+  const passo = () => [...w.document.querySelectorAll('.pstep')].find(x => !x.classList.contains('hidden'))?.dataset.s;
+  const res = () => $('wizard').querySelector('[data-w="res"]').textContent;
+  nx(); chk(passo() === '1', 'etapa 1 abre');
+  nx(); chk(/Preencha/.test(res()), 'bloqueia campos vazios');
+  [['p-nome', 'Sofia Valentina Freitas'], ['p-nasc', '2020-09-12'], ['p-local', 'Pau dos Ferros/RN'], ['p-mae', 'Juliana Freitas Costa'], ['p-rg', 'Certidão 000000'], ['p-cpf', '000.666.555'], ['p-tel', '(84) 90000-0808'], ['p-end', 'Rua Projetada D, 30, Centro, Rafael Fernandes/RN']].forEach(([i, v]) => val(i, v));
+  nx(); chk(/11 números/.test(res()), 'confere o CPF');
+  val('p-cpf', '000.666.555-88');
+  nx(); chk(passo() === '2', 'etapa 2 abre');
+  clicar($('rt-prop')); $('rt-prop').checked = true; $('rt-prop').dispatchEvent(new w.Event('change', { bubbles: true }));
+  nx(); chk(/menores de 18/.test(res()), 'exige responsável para criança');
+  $('rt-resp').checked = true; $('rt-resp').dispatchEvent(new w.Event('change', { bubbles: true }));
+  [['r-nome', 'Juliana Freitas Costa'], ['r-par', 'Mãe'], ['r-doc', 'RG 0.001'], ['r-tel', '(84) 90000-0808']].forEach(([i, v]) => val(i, v));
+  nx(); chk(passo() === '3', 'etapa 3 abre');
+  nx(); chk(/Falta anexar/.test(res()), 'exige foto e documentos');
+  arquivo($('wizard').querySelector('[data-w="foto"]'), 'foto.jpg', 'image/jpeg', 'x');
+  for (const t of ['laudo', 'docpessoa', 'docresp', 'residencia']) { arquivo($('wizard').querySelector(`[data-doc="${t}"]`), t + '.pdf', 'application/pdf', '%PDF-1.4 conteudo de teste ' + t); await sleep(200); }
+  chk(await esperar(() => $('wizard').querySelectorAll('.pill.ok').length === 4 && $('wizard').querySelector('[data-w="fotoprev"] img')), 'foto e 4 documentos anexados');
+  nx(); chk(passo() === '4' && /Sofia Valentina Freitas/.test($('wizard').querySelector('[data-w="rev"]').textContent), 'revisão mostra os dados');
+  nx(); chk(/confirmação/.test(res()), 'exige a ciência do aviso de privacidade');
+  const ci = $('wizard').querySelector('[data-w="ciente"]'); ci.checked = true; ci.dispatchEvent(new w.Event('change', { bubbles: true }));
+  nx();
+  const fim = await esperar(() => !$('fim').classList.contains('hidden') && $('fim').textContent, 30000);
+  const protocolo = (fim || '').match(/\d{4}-[0-9A-Z]{6}/)?.[0];
+  chk(!!protocolo, 'pedido enviado, protocolo ' + protocolo + ' ' + (fim ? '' : res()));
+  w.location.hash = 'meus'; w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+  chk(await esperar(() => /Em triagem/.test($('meus').textContent)), 'Meus pedidos mostra em triagem');
+  chk(!erros.length, 'sem erros ' + erros.join(' | '));
+  return { lista, protocolo };
+};

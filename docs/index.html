@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedir a CIPTEA · Rafael Fernandes</title>
+<meta name="description" content="Pedido da Carteira de Identificação da Pessoa com Transtorno do Espectro Autista (CIPTEA) da Secretaria Municipal de Saúde de Rafael Fernandes/RN.">
+<link rel="icon" href="img/brasao.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<div class="gov band">
+ <div class="wrap">
+  <div class="pm"><img src="img/brasao.png" alt="Brasão de Rafael Fernandes"><div><b>Prefeitura Municipal de Rafael Fernandes</b><span>Secretaria Municipal de Saúde · Sistema Único de Saúde</span></div></div>
+  <div class="lg"><img class="sms" src="img/sms.jpg" alt="Secretaria Municipal de Saúde de Rafael Fernandes"><span class="sus has"><img alt="Sistema Único de Saúde" src="img/sus.png"></span></div>
+ </div>
+</div>
+<header class="hero band">
+ <div class="wrap">
+  <h1>CIPTEA Rafael Fernandes</h1>
+  <p>Carteira de Identificação da Pessoa com Transtorno do Espectro Autista. Pedido gratuito, feito pelo celular ou pelo computador.</p>
+  <div class="user hidden" id="user"><span id="useremail"></span><button class="btn" type="button" id="sair">Sair</button></div>
+  <nav class="tabs" aria-label="Telas" id="tabs"><a href="#pedir" data-v="pedir">Pedir a carteira</a><a href="#meus" data-v="meus">Meus pedidos</a><a href="verificar.html">Verificar uma carteira</a></nav>
+ </div>
+</header>
+<div class="stripe"></div>
+<main class="band">
+ <div class="wrap">
+  <div id="naoconf" class="box hidden" style="max-width:680px"><h2 style="font-size:26px">Sistema em configuração</h2><p>Este endereço ainda não foi ligado ao banco de dados da Secretaria. Assim que a configuração for concluída, os pedidos poderão ser feitos aqui.</p></div>
+  <div id="auth" class="box auth hidden">
+   <h2 id="a-tit">Entre para fazer o pedido</h2>
+   <p class="note" style="font-size:15px" id="a-sub">Com a conta você acompanha o pedido e baixa a carteira quando ela for emitida.</p>
+   <div class="tabs2"><button type="button" id="a-t1" aria-pressed="true">Entrar</button><button type="button" id="a-t2" aria-pressed="false">Criar conta</button></div>
+   <div class="stack">
+    <label class="f hidden" id="a-nomel">Seu nome completo<input id="a-nome" autocomplete="name" maxlength="120"></label>
+    <label class="f">E-mail<input id="a-email" type="email" autocomplete="email"></label>
+    <label class="f">Senha<input id="a-senha" type="password" autocomplete="current-password"><span class="h" id="a-dica">Pelo menos 6 caracteres.</span></label>
+    <button class="btn pri" type="button" id="a-ok">Entrar</button>
+    <button class="btn" type="button" id="a-esq">Esqueci a senha</button>
+    <div id="a-res"></div>
+   </div>
+  </div>
+  <div id="verif" class="box auth hidden">
+   <h2>Confirme seu e-mail</h2>
+   <p>Enviamos um link de confirmação para <b id="v-email"></b>. Abra o e-mail, toque no link e depois volte aqui.</p>
+   <p class="note">Se não chegar em alguns minutos, olhe a caixa de spam.</p>
+   <div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="v-ja">Já confirmei</button><button class="btn" type="button" id="v-reenv">Enviar de novo</button></div>
+   <div id="v-res"></div>
+  </div>
+  <section id="v-pedir" class="view hidden"><div id="wizard"></div><div id="fim" class="box fimp hidden"></div></section>
+  <section id="v-meus" class="view hidden"><h2 style="font-size:clamp(26px,3vw,34px);margin-bottom:16px">Meus pedidos</h2><div id="meus" class="stack"></div></section>
+ </div>
+</main>
+<footer class="ft band no-print">
+ <div class="wrap">
+  <span>Secretaria Municipal de Saúde de Rafael Fernandes/RN. CIPTEA conforme a Lei nº 12.764/2012, art. 3º-A.</span>
+  <span><a href="index.html">Pedir a carteira</a> · <a href="verificar.html">Verificar uma carteira</a> · <a href="painel.html">Área da Secretaria</a></span>
+ </div>
+</footer>
+<script src="js/vendor/qrcode.js"></script>
+<script type="module" src="js/app-familia.js"></script>
+</body>
+</html>

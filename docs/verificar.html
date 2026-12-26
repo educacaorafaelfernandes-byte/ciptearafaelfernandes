@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificar CIPTEA · Rafael Fernandes</title>
+<meta name="description" content="Verificação de autenticidade da CIPTEA emitida pela Secretaria Municipal de Saúde de Rafael Fernandes/RN.">
+<link rel="icon" href="img/brasao.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<div class="gov band">
+ <div class="wrap">
+  <div class="pm"><img src="img/brasao.png" alt="Brasão de Rafael Fernandes"><div><b>Prefeitura Municipal de Rafael Fernandes</b><span>Secretaria Municipal de Saúde · Sistema Único de Saúde</span></div></div>
+  <div class="lg"><img class="sms" src="img/sms.jpg" alt="Secretaria Municipal de Saúde de Rafael Fernandes"><span class="sus has"><img alt="Sistema Único de Saúde" src="img/sus.png"></span></div>
+ </div>
+</div>
+<header class="hero band">
+ <div class="wrap">
+  <h1>Verificação de autenticidade</h1>
+  <p>Confira se uma CIPTEA emitida por Rafael Fernandes é verdadeira e está válida.</p>
+  <div class="user hidden" id="user"><span id="useremail"></span><button class="btn" type="button" id="sair">Sair</button></div>
+  <nav class="tabs" aria-label="Telas" id="tabs"><a href="verificar.html" data-v="verificar" aria-current="page">Verificar</a><a href="index.html">Pedir a carteira</a></nav>
+ </div>
+</header>
+<div class="stripe"></div>
+<main class="band">
+ <div class="wrap">
+  <div id="naoconf" class="box hidden" style="max-width:680px"><h2 style="font-size:26px">Sistema em configuração</h2><p>Este endereço ainda não foi ligado ao banco de dados da Secretaria. Assim que a configuração for concluída, os pedidos poderão ser feitos aqui.</p></div>
+  <div class="vstage">
+   <div><div class="ver" id="ver"><div class="vf">Aponte a câmera do celular para o QR Code da carteira, ou digite o código ao lado.</div></div></div>
+   <div class="box">
+    <h2 style="font-size:26px">Como conferir</h2>
+    <p>Compare a foto com a pessoa e veja se a situação aparece como válida. A página não mostra CPF, endereço, telefone, diagnóstico nem laudo.</p>
+    <label class="f" style="margin-top:14px">Código de verificação<input id="vcod" autocomplete="off" placeholder="Código de 26 caracteres" maxlength="40"></label>
+    <div class="row" style="margin-top:12px"><button class="btn pri" type="button" id="vgo">Verificar</button></div>
+   </div>
+  </div>
+ </div>
+</main>
+<footer class="ft band no-print">
+ <div class="wrap">
+  <span>Secretaria Municipal de Saúde de Rafael Fernandes/RN. CIPTEA conforme a Lei nº 12.764/2012, art. 3º-A.</span>
+  <span><a href="index.html">Pedir a carteira</a> · <a href="verificar.html">Verificar uma carteira</a> · <a href="painel.html">Área da Secretaria</a></span>
+ </div>
+</footer>
+<script src="js/vendor/qrcode.js"></script>
+<script type="module" src="js/app-verificar.js"></script>
+</body>
+</html>

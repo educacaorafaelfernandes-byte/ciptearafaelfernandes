@@ -1,0 +1,23 @@
+import { esperar, ferramentas, entrarOuCriar, placar } from './h.mjs';
+export default async ({ w, $, erros }) => {
+  const { clicar, arquivo } = ferramentas(w); const { chk, lista } = placar();
+  await entrarOuCriar({ w, $ }, '', 'juliana@exemplo.com', false);
+  w.location.hash = 'meus'; w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+  const b = await esperar(() => $('meus').querySelector('[data-corrigir]'));
+  chk(b && /foto está escura/.test($('meus').textContent), 'família vê a pendência explicada');
+  clicar(b);
+  chk(await esperar(() => !$('v-pedir').classList.contains('hidden') && $('p-nome').value === 'Sofia Valentina Freitas'), 'correção abre com os dados já preenchidos');
+  const nx = () => clicar($('wizard').querySelector('[data-w="next"]'));
+  nx(); nx();
+  arquivo($('wizard').querySelector('[data-w="foto"]'), 'foto-nova.jpg', 'image/jpeg', 'y');
+  await esperar(() => $('wizard').querySelector('[data-w="fotoprev"] img'));
+  nx();
+  const ci = $('wizard').querySelector('[data-w="ciente"]'); ci.checked = true; ci.dispatchEvent(new w.Event('change', { bubbles: true }));
+  chk(/Reenviar/.test($('wizard').querySelector('[data-w="next"]').textContent), 'botão de reenviar');
+  nx();
+  chk(await esperar(() => !$('fim').classList.contains('hidden'), 30000), 'pedido reenviado');
+  w.location.hash = 'meus'; w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+  chk(await esperar(() => /Em triagem/.test($('meus').textContent)), 'volta para triagem');
+  chk(!erros.length, 'sem erros ' + erros.join(' | '));
+  return { lista };
+};

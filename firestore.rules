@@ -1,0 +1,252 @@
+rules_version = '2';
+
+// CIPTEA Rafael Fernandes: regras de segurança do Cloud Firestore.
+// Princípios: cada perfil só faz a sua etapa, toda mudança de pedido vem junto
+// com um registro de auditoria, a auditoria nunca é editada nem apagada, e a
+// verificação pública pelo QR só lê um documento por código, sem listar.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- funções auxiliares ----------
+    function logado() { return request.auth != null; }
+    function verificado() { return logado() && request.auth.token.email_verified == true; }
+    function meuUsuario() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
+    function perfil() {
+      return verificado() && exists(meuUsuario()) ? get(meuUsuario()).data.perfil : 'nenhum';
+    }
+    function servidor() { return perfil() in ['atendente', 'analista', 'dirigente', 'encarregado']; }
+    function eh(p) { return perfil() == p; }
+    function texto(v, max) { return v is string && v.size() <= max; }
+    function mudou() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function so(campos) { return mudou().hasOnly(campos); }
+
+    // A mudança do pedido precisa trazer um registro novo de auditoria,
+    // criado no mesmo lote, por quem está mudando, para este pedido.
+    function comLog(pid) {
+      let lid = request.resource.data.ultimoLog;
+      let caminho = /databases/$(database)/documents/auditoria/$(lid);
+      return lid is string
+        && (resource == null || lid != resource.data.ultimoLog)
+        && !exists(caminho)
+        && existsAfter(caminho)
+        && getAfter(caminho).data.pedido == pid
+        && getAfter(caminho).data.uid == request.auth.uid;
+    }
+
+    function pessoaValida(p) {
+      return p is map
+        && p.keys().hasOnly(['nome', 'nasc', 'local', 'mae', 'pai', 'rg', 'cpf', 'sangue', 'tel', 'end'])
+        && texto(p.nome, 160) && p.nome.size() >= 3
+        && texto(p.nasc, 10) && p.nasc.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && texto(p.local, 120) && texto(p.mae, 160) && texto(p.pai, 160)
+        && texto(p.rg, 80) && texto(p.cpf, 20) && texto(p.sangue, 20)
+        && texto(p.tel, 30) && texto(p.end, 300);
+    }
+    function respValido(r) {
+      return r == null || (r is map
+        && r.keys().hasOnly(['nome', 'par', 'doc', 'tel', 'email'])
+        && texto(r.nome, 160) && texto(r.par, 60) && texto(r.doc, 80)
+        && texto(r.tel, 30) && texto(r.email, 160));
+    }
+    function dadosValidos(d) {
+      return pessoaValida(d.pessoa) && respValido(d.resp)
+        && texto(d.foto, 250000)
+        && d.docs is map && d.docs.size() <= 8
+        && texto(d.protocolo, 20) && d.protocolo.matches('^[0-9]{4}-[0-9A-Z]{6}$');
+    }
+    function camposIniciais(d) {
+      return d.keys().hasOnly(['protocolo', 'dono', 'origem', 'criadoPor', 'status', 'criadoEm', 'atualizadoEm',
+          'pessoa', 'resp', 'foto', 'docs', 'pendencia', 'parecer', 'motivo', 'carteira', 'ultimoLog'])
+        && d.status == 'rascunho' && d.carteira == null
+        && d.pendencia == '' && d.parecer == '' && d.motivo == ''
+        && d.criadoEm == request.time && d.atualizadoEm == request.time
+        && d.criadoPor == request.auth.uid;
+    }
+
+    // ---------- equipe da Secretaria ----------
+    match /usuarios/{uid} {
+      // Cada servidor cria o próprio cadastro como "pendente"; o dirigente libera o perfil.
+      allow create: if verificado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'perfil', 'criadoEm'])
+        && request.resource.data.perfil == 'pendente'
+        && request.resource.data.email == request.auth.token.email
+        && texto(request.resource.data.nome, 120)
+        && request.resource.data.criadoEm == request.time;
+      allow read: if (logado() && request.auth.uid == uid) || eh('dirigente') || eh('encarregado');
+      allow update: if (eh('dirigente') && request.auth.uid != uid && so(['perfil'])
+          && request.resource.data.perfil in ['pendente', 'atendente', 'analista', 'dirigente', 'encarregado', 'inativo'])
+        || (logado() && request.auth.uid == uid && so(['nome']) && texto(request.resource.data.nome, 120));
+      allow delete: if false;
+    }
+
+    // ---------- pedidos ----------
+    match /pedidos/{pid} {
+      function dono() { return logado() && resource.data.dono == request.auth.uid; }
+
+      allow get, list: if servidor() || dono();
+
+      // Família cria o próprio pedido; atendente ou dirigente cria no balcão.
+      allow create: if verificado() && camposIniciais(request.resource.data) && dadosValidos(request.resource.data)
+        && comLog(pid)
+        && ((request.resource.data.dono == request.auth.uid && request.resource.data.origem == 'online')
+          || ((eh('atendente') || eh('dirigente')) && request.resource.data.dono == null && request.resource.data.origem == 'balcao'));
+
+      // Base comum a toda alteração: quem altera confirmou o e-mail, o pedido mantém
+      // dono, protocolo e data de criação, e um registro de auditoria entra junto.
+      function base() {
+        return request.resource.data.dono == resource.data.dono
+          && request.resource.data.protocolo == resource.data.protocolo
+          && request.resource.data.criadoEm == resource.data.criadoEm
+          && request.resource.data.atualizadoEm == request.time
+          && verificado() && comLog(pid);
+      }
+      function de(a) { return resource.data.status == a; }
+      function para(a) { return request.resource.data.status == a; }
+
+      // Família (ou balcão) terminando o envio ou corrigindo uma pendência.
+      allow update: if ((de('rascunho') && (para('rascunho') || para('triagem')))
+          || (de('pendencia') && (para('pendencia') || para('triagem'))))
+        && so(['pessoa', 'resp', 'foto', 'docs', 'status', 'pendencia', 'atualizadoEm', 'ultimoLog'])
+        && request.resource.data.pendencia == (para('triagem') ? '' : resource.data.pendencia)
+        && (dono() || (resource.data.origem == 'balcao' && (eh('atendente') || eh('dirigente'))))
+        && base() && dadosValidos(request.resource.data);
+
+      // Triagem: atendente ou dirigente.
+      allow update: if de('triagem') && para('analise') && so(['status', 'atualizadoEm', 'ultimoLog'])
+        && (eh('atendente') || eh('dirigente')) && base();
+      allow update: if de('triagem') && para('pendencia') && so(['status', 'pendencia', 'atualizadoEm', 'ultimoLog'])
+        && texto(request.resource.data.pendencia, 600) && request.resource.data.pendencia.size() >= 5
+        && (eh('atendente') || eh('dirigente')) && base();
+
+      // Análise técnica do laudo: analista ou dirigente.
+      allow update: if de('analise') && (para('aprovacao') || para('indeferido'))
+        && so(['status', 'parecer', 'atualizadoEm', 'ultimoLog'])
+        && texto(request.resource.data.parecer, 1500) && request.resource.data.parecer.size() >= 3
+        && (eh('analista') || eh('dirigente')) && base();
+
+      // Emissão: só o dirigente, com número do contador e verificação pública criada no mesmo lote.
+      allow update: if de('aprovacao') && para('emitida') && so(['status', 'carteira', 'atualizadoEm', 'ultimoLog'])
+        && carteiraValida(request.resource.data.carteira)
+        && eh('dirigente') && base()
+        && numeroConsumido(request.resource.data.carteira.numero)
+        && verificacaoCriada(request.resource.data.carteira.token, 'valida');
+
+      // Renovação ou segunda via: mesmo número, código de verificação novo, QR antigo invalidado.
+      allow update: if de('emitida') && para('emitida') && so(['carteira', 'atualizadoEm', 'ultimoLog'])
+        && carteiraValida(request.resource.data.carteira)
+        && request.resource.data.carteira.numero == resource.data.carteira.numero
+        && request.resource.data.carteira.token != resource.data.carteira.token
+        && eh('dirigente') && base()
+        && verificacaoCriada(request.resource.data.carteira.token, 'valida')
+        && verificacaoMarcada(resource.data.carteira.token, 'substituida');
+
+      // Cancelamento.
+      allow update: if de('emitida') && para('cancelada') && so(['status', 'motivo', 'atualizadoEm', 'ultimoLog'])
+        && texto(request.resource.data.motivo, 600) && request.resource.data.motivo.size() >= 3
+        && eh('dirigente') && base()
+        && verificacaoMarcada(resource.data.carteira.token, 'cancelada');
+
+      allow delete: if false;
+
+      function carteiraValida(c) {
+        return c is map && c.keys().hasOnly(['numero', 'emissao', 'validade', 'token'])
+          && c.numero is string && c.numero.matches('^RN-RFE-[0-9]{4}-[0-9]{5}$')
+          && c.emissao is string && c.emissao.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && c.validade is string && c.validade.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && int(c.validade[0:4]) == int(c.emissao[0:4]) + 5
+          && c.validade[4:10] == c.emissao[4:10]
+          && c.token is string && c.token.matches('^[0-9A-Z]{26}$');
+      }
+      // O número da carteira precisa ser o próximo do contador do ano, gasto neste mesmo lote.
+      function numeroConsumido(numero) {
+        let ct = /databases/$(database)/documents/contadores/$('carteiras-' + numero[7:11]);
+        return existsAfter(ct) && int(numero[12:17]) == getAfter(ct).data.n
+          && (exists(ct) ? getAfter(ct).data.n == get(ct).data.n + 1 : getAfter(ct).data.n == 1);
+      }
+      function verificacaoCriada(tok, sit) {
+        let v = /databases/$(database)/documents/verificacoes/$(tok);
+        return !exists(v) && existsAfter(v) && getAfter(v).data.situacao == sit;
+      }
+      function verificacaoMarcada(tok, sit) {
+        let v = /databases/$(database)/documents/verificacoes/$(tok);
+        return existsAfter(v) && getAfter(v).data.situacao == sit;
+      }
+
+      // Arquivos (laudo e documentos), guardados em partes de até 900 mil caracteres.
+      match /arquivos/{aid} {
+        function pedido() { return get(/databases/$(database)/documents/pedidos/$(pid)).data; }
+        function podeEnviar() {
+          let p = pedido();
+          return verificado() && p.status in ['rascunho', 'pendencia']
+            && (p.dono == request.auth.uid || ((eh('atendente') || eh('dirigente')) && p.origem == 'balcao'));
+        }
+        allow get, list: if servidor() || (logado() && pedido().dono == request.auth.uid);
+        allow create: if podeEnviar()
+          && request.resource.data.keys().hasOnly(['tipo', 'nome', 'mime', 'tamanho', 'partes', 'criadoEm', 'uid'])
+          && request.resource.data.tipo in ['laudo', 'docpessoa', 'docresp', 'residencia']
+          && texto(request.resource.data.nome, 160) && texto(request.resource.data.mime, 80)
+          && request.resource.data.tamanho is int && request.resource.data.tamanho <= 7000000
+          && request.resource.data.partes is int && request.resource.data.partes >= 1 && request.resource.data.partes <= 9
+          && request.resource.data.criadoEm == request.time && request.resource.data.uid == request.auth.uid;
+        allow update: if false;
+        allow delete: if podeEnviar();
+
+        match /partes/{n} {
+          function tipo() { return get(/databases/$(database)/documents/pedidos/$(pid)/arquivos/$(aid)).data.tipo; }
+          // O laudo só abre para o analista, o dirigente e quem enviou.
+          allow get, list: if (logado() && pedido().dono == request.auth.uid)
+            || (servidor() && (tipo() != 'laudo' || eh('analista') || eh('dirigente')));
+          allow create: if podeEnviar() && request.resource.data.keys().hasOnly(['d'])
+            && texto(request.resource.data.d, 900000);
+          allow update: if false;
+          allow delete: if podeEnviar();
+        }
+      }
+    }
+
+    // ---------- trilha de auditoria: só inclusão ----------
+    match /auditoria/{lid} {
+      allow create: if verificado()
+        && request.resource.data.keys().hasOnly(['pedido', 'protocolo', 'uid', 'nome', 'perfil', 'acao', 't'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.t == request.time
+        && texto(request.resource.data.acao, 400)
+        && texto(request.resource.data.protocolo, 20)
+        && texto(request.resource.data.nome, 160)
+        && request.resource.data.perfil == (servidor() ? perfil() : 'familia')
+        && request.resource.data.pedido is string
+        && (servidor()
+          || getAfter(/databases/$(database)/documents/pedidos/$(request.resource.data.pedido)).data.dono == request.auth.uid);
+      allow get, list: if servidor();
+      allow update, delete: if false;
+    }
+
+    // ---------- verificação pública pelo QR ----------
+    match /verificacoes/{tok} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if eh('dirigente') && tok.matches('^[0-9A-Z]{26}$')
+        && request.resource.data.keys().hasOnly(['nome', 'numero', 'validade', 'situacao', 'foto', 'emissor', 'atualizadoEm'])
+        && request.resource.data.situacao == 'valida'
+        && texto(request.resource.data.nome, 80) && texto(request.resource.data.numero, 20)
+        && texto(request.resource.data.validade, 10) && texto(request.resource.data.foto, 250000)
+        && texto(request.resource.data.emissor, 120) && request.resource.data.atualizadoEm == request.time;
+      allow update: if eh('dirigente') && resource.data.situacao == 'valida'
+        && request.resource.data.situacao in ['cancelada', 'substituida']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['situacao', 'atualizadoEm'])
+        && request.resource.data.atualizadoEm == request.time;
+      allow delete: if false;
+    }
+
+    // ---------- numeração das carteiras ----------
+    match /contadores/{ano} {
+      allow get: if eh('dirigente');
+      allow create: if eh('dirigente') && ano.matches('^carteiras-[0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if eh('dirigente') && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == resource.data.n + 1;
+      allow delete: if false;
+    }
+  }
+}

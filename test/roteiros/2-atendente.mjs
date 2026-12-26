@@ -1,0 +1,23 @@
+import { esperar, ferramentas, entrarOuCriar, placar, perfil } from './h.mjs';
+export default async ({ w, $, erros }) => {
+  const { clicar } = ferramentas(w); const { chk, lista } = placar();
+  const uid = await entrarOuCriar({ w, $ }, 'Marta Alves', 'marta@exemplo.gov', true);
+  chk(await esperar(() => !$('espera').classList.contains('hidden')), 'servidora nova fica aguardando liberação');
+  chk(![...$('tabs').querySelectorAll('a')].some(a => !a.classList.contains('hidden')) || $('tabs').classList.contains('hidden'), 'sem acesso às telas antes da liberação');
+  await perfil(uid, 'atendente');
+  clicar($('e-rec'));
+  const it = await esperar(() => $('lista').querySelector('[data-p]'));
+  chk(!!it, 'atendente liberada vê os pedidos');
+  chk($('tabs').querySelector('[data-v="equipe"]').classList.contains('hidden'), 'atendente não vê a tela Equipe');
+  clicar(it);
+  chk(await esperar(() => /Acesso restrito/.test($('docs').textContent) && $('docs').querySelectorAll('[data-arq]').length === 3), 'atendente abre 3 documentos e não o laudo');
+  clicar($('docs').querySelector('[data-arq]'));
+  chk(await esperar(() => /Abrir o PDF/.test($('docview').textContent)), 'atendente abre o documento da pessoa');
+  clicar($('det').querySelector('[data-a="devolver"]'));
+  chk(/corrigir/.test($('amsg').textContent), 'devolver exige explicação');
+  $('motivo').value = 'A foto está escura, envie outra com fundo claro.';
+  clicar($('det').querySelector('[data-a="devolver"]'));
+  chk(await esperar(() => /Pendência para corrigir/.test($('det').textContent)), 'atendente devolve com pendência');
+  chk(!erros.length, 'sem erros ' + erros.join(' | '));
+  return { lista, uid };
+};

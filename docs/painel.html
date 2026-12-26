@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Área da Secretaria · CIPTEA Rafael Fernandes</title>
+<meta name="description" content="Painel da Secretaria Municipal de Saúde de Rafael Fernandes para análise e emissão da CIPTEA.">
+<link rel="icon" href="img/brasao.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<div class="gov band">
+ <div class="wrap">
+  <div class="pm"><img src="img/brasao.png" alt="Brasão de Rafael Fernandes"><div><b>Prefeitura Municipal de Rafael Fernandes</b><span>Secretaria Municipal de Saúde · Sistema Único de Saúde</span></div></div>
+  <div class="lg"><img class="sms" src="img/sms.jpg" alt="Secretaria Municipal de Saúde de Rafael Fernandes"><span class="sus has"><img alt="Sistema Único de Saúde" src="img/sus.png"></span></div>
+ </div>
+</div>
+<header class="hero band">
+ <div class="wrap">
+  <h1>Área da Secretaria</h1>
+  <p>Triagem, análise técnica, emissão e auditoria da CIPTEA. Acesso restrito à equipe autorizada.</p>
+  <div class="user hidden" id="user"><span id="useremail"></span><button class="btn" type="button" id="sair">Sair</button></div>
+  <nav class="tabs" aria-label="Telas" id="tabs"><a href="#pedidos" data-v="pedidos">Pedidos</a><a href="#balcao" data-v="balcao" data-perm="balcao">Pedido no balcão</a><a href="#equipe" data-v="equipe" data-perm="equipe">Equipe</a><a href="#auditoria" data-v="auditoria" data-perm="auditoria">Auditoria</a></nav>
+ </div>
+</header>
+<div class="stripe"></div>
+<main class="band">
+ <div class="wrap">
+  <div id="naoconf" class="box hidden" style="max-width:680px"><h2 style="font-size:26px">Sistema em configuração</h2><p>Este endereço ainda não foi ligado ao banco de dados da Secretaria. Assim que a configuração for concluída, os pedidos poderão ser feitos aqui.</p></div>
+  <div id="auth" class="box auth hidden">
+   <h2 id="a-tit">Acesso da equipe</h2>
+   <p class="note" style="font-size:15px" id="a-sub">Cada servidor usa a própria conta. Quem cria conta nova espera o dirigente liberar o perfil.</p>
+   <div class="tabs2"><button type="button" id="a-t1" aria-pressed="true">Entrar</button><button type="button" id="a-t2" aria-pressed="false">Criar conta</button></div>
+   <div class="stack">
+    <label class="f hidden" id="a-nomel">Seu nome completo<input id="a-nome" autocomplete="name" maxlength="120"></label>
+    <label class="f">E-mail<input id="a-email" type="email" autocomplete="email"></label>
+    <label class="f">Senha<input id="a-senha" type="password" autocomplete="current-password"><span class="h" id="a-dica">Pelo menos 6 caracteres.</span></label>
+    <button class="btn pri" type="button" id="a-ok">Entrar</button>
+    <button class="btn" type="button" id="a-esq">Esqueci a senha</button>
+    <div id="a-res"></div>
+   </div>
+  </div>
+  <div id="verif" class="box auth hidden">
+   <h2>Confirme seu e-mail</h2>
+   <p>Enviamos um link de confirmação para <b id="v-email"></b>. Abra o e-mail, toque no link e depois volte aqui.</p>
+   <p class="note">Se não chegar em alguns minutos, olhe a caixa de spam.</p>
+   <div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="v-ja">Já confirmei</button><button class="btn" type="button" id="v-reenv">Enviar de novo</button></div>
+   <div id="v-res"></div>
+  </div>
+  <div id="espera" class="box auth hidden"><h2>Aguardando liberação</h2><p>Sua conta foi criada. O dirigente da Secretaria precisa liberar o seu perfil de acesso. Depois disso, entre de novo.</p><div class="row"><button class="btn pri" type="button" id="e-rec">Verificar de novo</button></div></div>
+  <section id="v-pedidos" class="view hidden">
+   <div class="toolbar"><span class="pill info" id="meuperfil"></span>
+    <label class="f" style="flex:1;min-width:200px">Buscar por nome ou protocolo<input id="busca" type="search" autocomplete="off" placeholder="Digite para filtrar"></label>
+    <button class="btn" type="button" id="recarregar">Atualizar lista</button>
+   </div>
+   <div class="chips" id="chips"></div>
+   <div class="split"><div class="list" id="lista"><p class="carregando">Carregando pedidos...</p></div><div class="box det" id="det"><p class="note">Selecione um pedido.</p></div></div>
+  </section>
+  <section id="v-carteira" class="view hidden">
+   <div class="stage"><div><div class="row no-print" style="margin-bottom:16px"><div class="seg" role="group" aria-label="Formato"><button type="button" id="m-print" aria-pressed="true">Impressão, frente e verso</button><button type="button" id="m-dig" aria-pressed="false">Digital, no celular</button></div></div><div id="faces" class="faces"></div></div><aside class="side box no-print" id="side"></aside></div>
+  </section>
+  <section id="v-balcao" class="view hidden"><div id="wizard"></div><div id="fim" class="box fimp hidden"></div></section>
+  <section id="v-equipe" class="view hidden"><div class="box"><h2 style="font-size:26px">Equipe e perfis de acesso</h2><p class="note">Só o dirigente muda perfis. Ninguém muda o próprio perfil.</p><div class="scroll" style="margin-top:12px" id="equipe"></div></div></section>
+  <section id="v-auditoria" class="view hidden"><div class="box"><h2 style="font-size:26px">Trilha de auditoria</h2><p class="note">Os registros só podem ser incluídos, nunca editados nem apagados.</p><div class="scroll" style="margin-top:12px" id="audit"></div></div></section>
+ </div>
+</main>
+<footer class="ft band no-print">
+ <div class="wrap">
+  <span>Secretaria Municipal de Saúde de Rafael Fernandes/RN. CIPTEA conforme a Lei nº 12.764/2012, art. 3º-A.</span>
+  <span><a href="index.html">Pedir a carteira</a> · <a href="verificar.html">Verificar uma carteira</a> · <a href="painel.html">Área da Secretaria</a></span>
+ </div>
+</footer>
+<script src="js/vendor/qrcode.js"></script>
+<script type="module" src="js/app-painel.js"></script>
+</body>
+</html>
