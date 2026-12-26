@@ -1,6 +1,6 @@
 {
   "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
-  "hosting": { "public": "docs" },
+  "hosting": { "site": "ciptearafaelfernandes", "public": "docs", "cleanUrls": false },
   "emulators": {
     "auth": { "port": 9099 },
     "firestore": { "port": 8080 },
